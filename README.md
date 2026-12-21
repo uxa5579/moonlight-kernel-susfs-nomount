@@ -40,6 +40,36 @@ agar konsisten dengan tabel yang diprogram ke MCUPM. GPU:
 > Segmen tabel dipilih runtime dari eFuse "CPU level" via `_mt_cpufreq_get_cpu_level()`.
 > Untuk realme moon / narzo 20 / narzo 30A nilainya CPU_LEVEL_6 (G75).
 
+### Overclock refresh rate layar (~63 Hz)
+
+Panel default ~59,5 Hz. Refresh dinaikkan dengan **hanya** menaikkan laju data DSI
+di driver LCM, tanpa menyentuh porch (struktur frame tetap sama):
+
+- `drivers/misc/mediatek/lcm/nt36525b_hlt_psc_ac_boe_hdp_dsi_vdo_lcm/nt36525b_hlt_psc_ac_boe_hdp_dsi_vdo_lcm.c`
+  - `params->dsi.data_rate`: **733 → 780** (stok `vertical_sync_active=2`,
+    `vertical_backporch=254`, `vertical_frontporch=10`, `horizontal_*` tidak diubah).
+
+Karena periode satu frame = `Vtotal / pixel_clock`, dan `Vtotal` tetap
+(2+254+10+1600 = 1866), fps naik proporsional dengan `data_rate`:
+`59,5 Hz × (780/733) ≈ 63,4 Hz`.
+
+Bukti pada device (build tersimpan `#9`):
+
+- Register DSI0 tetap stok: `VSA=2 / VBP=254 / VFP=10 / VACT=1600` (Vtotal 1866).
+- Register PLL `MIPITX_PLL_CON0` = `0x78000000`, persis PCW untuk `data_rate=780`
+  (stok 733 = `0x70C4EC4E`) → pixel clock benar-benar naik di level hardware.
+- `dumpsys SurfaceFlinger` (`VSyncTracker`): `For ideal period 16.67ms: period = 15.79ms`
+  → **1 / 0,01579 s ≈ 63,3 Hz** (konsisten 3 sampel).
+- Tidak ada error DSI/ESD di `dmesg`; `/proc/disp/dump` `frame_underrun:0`, `size_err:0`.
+
+> **Jangan** mengubah porch (`vertical_backporch`/`vertical_frontporch`) untuk mengejar
+> fps: panel ini butuh Vtotal tetap — mengubahnya menyebabkan glitch + warna kacau
+> (terbukti pada dua iterasi sebelumnya). Ubah `data_rate` saja.
+>
+> Catatan: Android masih mengiklankan satu mode display 720×1600 @ 60,0 fps, jadi
+> SurfaceFlinger tetap menjadwalkan komposisi pada 60 fps walaupun panel scan ~63 Hz.
+> Refresh panel nyata tetap naik dan ini **stabil** (tanpa glitch).
+
 ## Bypass thermal limit
 
 - Trip zone CPU (`drivers/misc/mediatek/thermal/mt6768/inc/tzcpu_initcfg.h`):

@@ -413,7 +413,12 @@ static void lcm_get_params(struct LCM_PARAMS *params)
 #if (LCM_DSI_CMD_MODE)
 	params->dsi.PLL_CLOCK = 360;    /* this value must be in MTK suggested table */
 #else
-	params->dsi.data_rate = 733; /* this value must be in MTK suggested table */
+	/* OC refresh-rate test #9: change ONLY the DSI data_rate, keep EVERY
+	 * porch at stock so Vtotal (1866) and htotal (776) are untouched.
+	 * Hypothesis: this panel's TCON needs a fixed Vtotal (the earlier vbp
+	 * edits glitched), but it follows a faster pixel clock. fps scales ~
+	 * with data_rate: 733 -> 59.6Hz ; 780 -> ~63.4Hz. */
+	params->dsi.data_rate = 780;
 #endif
 	params->dsi.PLL_CK_CMD = 360;
 	params->dsi.PLL_CK_VDO = 360;
