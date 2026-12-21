@@ -1325,6 +1325,31 @@ static ssize_t tscpu_write
 			g_bind9[i] = ptr_mtktscpu_data->bind9[i];
 		}
 
+		/*
+		 * Thermal bypass: the vendor thermal daemon pushes very low trip
+		 * points (57C/56C) into this node at boot, which defeats the
+		 * elevated initcfg values. Never accept a trip point below the
+		 * built-in floor, so only the 117C HW reset stays active.
+		 */
+		{
+			static const int trip_floor[10] = {
+				TZCPU_INITCFG_TRIP_0_TEMP,
+				TZCPU_INITCFG_TRIP_1_TEMP,
+				TZCPU_INITCFG_TRIP_2_TEMP,
+				TZCPU_INITCFG_TRIP_3_TEMP,
+				TZCPU_INITCFG_TRIP_4_TEMP,
+				TZCPU_INITCFG_TRIP_5_TEMP,
+				TZCPU_INITCFG_TRIP_6_TEMP,
+				TZCPU_INITCFG_TRIP_7_TEMP,
+				TZCPU_INITCFG_TRIP_8_TEMP,
+				TZCPU_INITCFG_TRIP_9_TEMP,
+			};
+
+			for (i = 0; i < 10; i++)
+				if (ptr_mtktscpu_data->trip[i] < trip_floor[i])
+					ptr_mtktscpu_data->trip[i] = trip_floor[i];
+		}
+
 #if CPT_ADAPTIVE_AP_COOLER
 		/* initialize... */
 		for (i = 0; i < MAX_CPT_ADAPTIVE_COOLERS; i++)

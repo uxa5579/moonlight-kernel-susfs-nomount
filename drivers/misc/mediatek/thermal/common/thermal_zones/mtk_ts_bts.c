@@ -1053,6 +1053,22 @@ struct file *file, const char __user *buffer, size_t count, loff_t *data)
 			g_bind9[i] = ptr_mtktsbts_data->bind9[i];
 		}
 
+		/*
+		 * Thermal bypass: same as mtktscpu, the vendor thermal daemon
+		 * rewrites this zone with low trip points (100C/90C/54C/...).
+		 * Clamp them to the high floor so CPU/GPU throttling stays off.
+		 */
+		{
+			static const int trip_floor[10] = {
+				117000, 115000, 114000, 113000, 110000,
+				105000, 100000, 95000, 90000, 85000,
+			};
+
+			for (i = 0; i < 10; i++)
+				if (ptr_mtktsbts_data->trip[i] < trip_floor[i])
+					ptr_mtktsbts_data->trip[i] = trip_floor[i];
+		}
+
 		mtkts_bts_dprintk(
 			"[%s] g_THERMAL_TRIP_0=%d,g_THERMAL_TRIP_1=%d,g_THERMAL_TRIP_2=%d,",
 			__func__,

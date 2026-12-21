@@ -23,11 +23,22 @@ OC diterapkan langsung di tabel DVFS/GPU:
 | CPU A55 (little) | 1700 MHz | **1800 MHz** |
 | GPU (Mali-G52) | 1000 MHz @ 950 mV | **1100 MHz @ 1000 mV** |
 
-Tabel yang diubah (`drivers/misc/mediatek/base/power/cpufreq_v1/src/mach/mt6768/mtk_cpufreq_opp_pv_table.h`):
-`FY_6768Tbl`, `FY_6768Tbl_v7`, `FY_G75Tbl` (entri puncak tiap cluster).
-GPU: `drivers/misc/mediatek/base/power/mt6768/mtk_gpufreq_core.h`.
+Tabel frekuensi yang **dipakai cpufreq** adalah versi non-PV
+(`.../mach/mt6768/mtk_cpufreq_opp_table.h`), segmen **G75** (level 6 — chip MT6769/G85):
 
-> Tabel dipilih runtime berdasarkan eFuse "CPU level". Tabel yang tidak cocok tidak terpengaruh.
+| Makro | Stok | OC |
+|---|---|---|
+| `CPU_DVFS_FREQ0_LL_G75` (A55) | 1800000 | **1900000** |
+| `CPU_DVFS_FREQ0_L_G75` (A75) | 2000000 | **2100000** |
+| `CPU_DVFS_VOLT0_VPROC1_G75` (A55) | 100625 (1.00625 V) | **103125** (+25 mV) |
+| `CPU_DVFS_VOLT0_VPROC2_G75` (A75) | 108750 (1.0875 V) | **111250** (+25 mV) |
+
+Tabel PV (`mtk_cpufreq_opp_pv_table.h`, `FY_G75Tbl`) juga disesuaikan ke 1900/2100
+agar konsisten dengan tabel yang diprogram ke MCUPM. GPU:
+`drivers/misc/mediatek/base/power/mt6768/mtk_gpufreq_core.h` (`SEG_GPU_DVFS_FREQ0`/`VOLT0`).
+
+> Segmen tabel dipilih runtime dari eFuse "CPU level" via `_mt_cpufreq_get_cpu_level()`.
+> Untuk realme moon / narzo 20 / narzo 30A nilainya CPU_LEVEL_6 (G75).
 
 ## Bypass thermal limit
 
@@ -37,6 +48,10 @@ GPU: `drivers/misc/mediatek/base/power/mt6768/mtk_gpufreq_core.h`.
   - adaptive 65 °C → **113 °C**
   - shutdown HW tetap **117 °C** (pengaman)
 - Adaptive AP cooler (`clatm_initcfg.h`, `mtk_cooler_atm.c`): target Tj 65/75 °C → **115 °C**
+- Zone `mtktsAP` (`mtk_ts_bts.c`) sebelumnya di-set 100/90/54/52/50 °C oleh daemon vendor.
+- Pengunci di driver (`mtk_ts_cpu_noBank.c`, `mtk_ts_bts.c`): setiap trip yang dikirim
+  userspace dinaikkan ke floor initcfg, sehingga `thermald` (yang menulis 57/56 °C dari
+  `/vendor/etc/.tp/thermal.conf` saat boot) tidak bisa menurunkan trip lagi.
 
 > Efek: throttling praktis tidak aktif sampai mendekati batas shutdown hardware. Gunakan dengan sadar risiko panas.
 
@@ -66,6 +81,11 @@ make -j$(nproc) O=out ARCH=arm64 \
 ```
 
 Hasil: `out/arch/arm64/boot/Image.gz-dtb` → kemas dengan AnyKernel3.
+
+> BakaSU di repo ini di-*vendor* di `drivers/kernelsu/` (lihat penanda `VENDORED`),
+> lengkap dengan `drivers/kernelsu/uapi/` (header bersama `supercall.h`, `app_profile.h`,
+> `feature.h`, `selinux.h`, `sulog.h`). Symlink `include/uapi` menunjuk ke folder tersebut;
+> kalau `uapi/` hilang, build gagal di `preinit/runner/runner.c`.
 
 Atau gunakan `./build.sh`.
 
