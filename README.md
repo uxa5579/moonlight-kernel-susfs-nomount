@@ -20,7 +20,7 @@ OC diterapkan langsung di tabel DVFS/GPU:
 | Bagian | Stok | OC |
 |---|---|---|
 | CPU A75 (big) | 2000 MHz | **2100 MHz** |
-| CPU A55 (little) | 1700 MHz | **1800 MHz** |
+| CPU A55 (little) | 1800 MHz | **1900 MHz** |
 | GPU (Mali-G52) | 1000 MHz @ 950 mV | **1100 MHz @ 1000 mV** |
 
 Tabel frekuensi yang **dipakai cpufreq** adalah versi non-PV
@@ -54,6 +54,30 @@ agar konsisten dengan tabel yang diprogram ke MCUPM. GPU:
   `/vendor/etc/.tp/thermal.conf` saat boot) tidak bisa menurunkan trip lagi.
 
 > Efek: throttling praktis tidak aktif sampai mendekati batas shutdown hardware. Gunakan dengan sadar risiko panas.
+
+## Lock frekuensi CPU/GPU
+
+Di ROM ini node `scaling_min_freq`/`scaling_max_freq` bersifat **read-only (0444)**, jadi
+kunci frekuensi dilakukan lewat PPM UT policy dan procfs gpufreq:
+
+| Tujuan | Perintah (root) |
+|---|---|
+| CPU A55 1900 + A75 2100 (max) | `echo "0 0" > /proc/ppm/policy/ut_fix_freq_idx` |
+| Contoh lain: A55 900 MHz (idx 12) + A75 1621 MHz (idx 6) | `echo "12 6" > /proc/ppm/policy/ut_fix_freq_idx` |
+| GPU → 1100 MHz | `echo 1100000 > /proc/gpufreq/gpufreq_opp_freq` |
+| Paksa 4 core/cluster | `echo "4 4" > /proc/ppm/policy/ut_fix_core_num` |
+| Lepas semua kunci | `echo "-1 -1" > /proc/ppm/policy/ut_fix_freq_idx` + `echo 0 > /proc/gpufreq/gpufreq_opp_freq` |
+
+Index OPP `0` = frekuensi tertinggi cluster (lihat `cat /proc/cpufreq/MT_CPU_DVFS_L/cpufreq_oppidx`).
+Script siap pakai: `tools/freqlock/lock-freqs.sh` dan `tools/freqlock/unlock-freqs.sh`.
+Agar otomatis saat boot, pasang `tools/freqlock/module` ke `/data/adb/modules/freq-lock`
+(KernelSU/Magisk) lalu reboot.
+
+Catatan:
+- `echo N > /proc/cpufreq/MT_CPU_DVFS_LL/cpufreq_oppidx` **tidak** efektif di device ini —
+  nilai ditimpa PPM policy (PWR_THRO/THERMAL/USER_LIMIT), jadi pakai jalur UT di atas.
+- Kunci di frekuensi maksimum terus-menerus membuat panas dan baterai boros; thermal
+  shutdown 117 °C tetap aktif sebagai pengaman.
 
 ## Build
 

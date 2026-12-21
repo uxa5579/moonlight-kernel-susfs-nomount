@@ -1,0 +1,6 @@
+id=freq-lock
+name=CPU/GPU Freq Lock (moon OC)
+version=v1.0
+versionCode=1
+author=uxa
+description=Kunci CPU A75 2100 MHz, A55 1900 MHz, GPU 1100 MHz saat boot. Edit service.sh untuk nilai lain.
