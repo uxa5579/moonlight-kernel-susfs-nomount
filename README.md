@@ -100,8 +100,13 @@ kunci frekuensi dilakukan lewat PPM UT policy dan procfs gpufreq:
 
 Index OPP `0` = frekuensi tertinggi cluster (lihat `cat /proc/cpufreq/MT_CPU_DVFS_L/cpufreq_oppidx`).
 Script siap pakai: `tools/freqlock/lock-freqs.sh` dan `tools/freqlock/unlock-freqs.sh`.
-Agar otomatis saat boot, pasang `tools/freqlock/module` ke `/data/adb/modules/freq-lock`
-(KernelSU/Magisk) lalu reboot.
+
+Modul siap flash: **`freq-lock-moon-OC-v1.0.zip`** (ada di Release `v1.1`, atau kemas sendiri
+dari `tools/freqlock/module`). Pasang lewat KernelSU Manager / Magisk
+(Modules → Install from storage), atau salin `tools/freqlock/module` ke
+`/data/adb/modules/freq-lock`, lalu **reboot**. Nilai default: A55 1900 MHz,
+A75 2100 MHz, GPU 1100 MHz; ubah variabel di `service.sh` untuk nilai lain.
+Saat uninstall, `uninstall.sh` otomatis mengembalikan CPU/GPU ke DVFS dinamis.
 
 Catatan:
 - `echo N > /proc/cpufreq/MT_CPU_DVFS_LL/cpufreq_oppidx` **tidak** efektif di device ini —
@@ -142,6 +147,12 @@ Hasil: `out/arch/arm64/boot/Image.gz-dtb` → kemas dengan AnyKernel3.
 > kalau `uapi/` hilang, build gagal di `preinit/runner/runner.c`.
 
 Atau gunakan `./build.sh`.
+
+## Rilis
+
+- `v1.0-oc` — `MoonlightKernel-BakaSU-moon-OC.zip` (OC + thermal bypass, panel 60 Hz).
+- `v1.1` — `MoonlightKernel-BakaSU-moon-OC-63Hz.zip` (build #9, panel ~63 Hz) +
+  `freq-lock-moon-OC-v1.0.zip` (modul lock frekuensi CPU/GPU saat boot).
 
 ## Catatan
 
